@@ -32,7 +32,11 @@ fn run_all_days() {
     let mut total_time = std::time::Duration::new(0, 0);
 
     for day_num in 1..=25 {
-        if let Ok(input) = std::fs::read_to_string(format!("./inputs/d{:02}.txt", day_num)) {
+        if let Ok(input) = std::fs::read_to_string(format!(
+            "{}/input/d{:02}.txt",
+            env!("CARGO_MANIFEST_DIR"),
+            day_num
+        )) {
             if let Some(result) = execute_day(day_num, &input) {
                 print_compact(day_num, &result);
                 total_time += result.total_time;
@@ -44,8 +48,12 @@ fn run_all_days() {
 }
 
 fn run_single_day(day_num: u32) {
-    let input = std::fs::read_to_string(format!("./inputs/d{:02}.txt", day_num))
-        .expect(&format!("Input file not found for day {}", day_num));
+    let input = std::fs::read_to_string(format!(
+        "{}/input/d{:02}.txt",
+        env!("CARGO_MANIFEST_DIR"),
+        day_num
+    ))
+    .expect(&format!("Input file not found for day {}", day_num));
 
     println!("--- Day {} ---", day_num);
 

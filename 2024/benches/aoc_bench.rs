@@ -8,7 +8,7 @@ use criterion::{criterion_group, criterion_main, Criterion};
 use std::time::Duration;
 
 fn run_bench<S: Solution>(c: &mut Criterion, day: u32, solution: S) {
-    let input = std::fs::read_to_string(format!("inputs/d{:02}.txt", day)).unwrap();
+    let input = std::fs::read_to_string(format!("input/d{:02}.txt", day)).unwrap();
     let input = normalize_input(&input);
     let mut group = c.benchmark_group(format!("d{:02}", day));
     group

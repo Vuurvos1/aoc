@@ -2,15 +2,10 @@
 
 ## Fetching Inputs
 
-Create a `.env` file based on the `.env.example` file.
-You can get the session cookie from the browser dev tools.
+Inputs are fetched with the repo's CLI (see the root `package.json`), which saves them to `input/`:
 
 ```bash
-# fetch input for a specific day (defaults to current year)
-cargo run --bin fetch_input 1
-
-# fetch input for a specific day and year
-cargo run --bin fetch_input 1 2023
+pnpm aoc fetch 2024 1
 ```
 
 ## Running

@@ -1,9 +1,11 @@
 [workspace]
+resolver = "2"
 members = [
-  "2016/d01", 
+  "2016/d01",
   "2017/d01", "2017/d02", "2017/d03",
   "2024", 
   "2025"
 ]
+exclude = ["2016/d02", "2024/d24"]
 
 [workspace.dependencies]
