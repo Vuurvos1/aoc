@@ -9,7 +9,7 @@
         "sourceMap": true,
         "strict": true,
         "target": "es2022",
-        "module": "ESNext",
+        "module": "nodenext",
         "moduleResolution": "nodenext"
     }
 }
