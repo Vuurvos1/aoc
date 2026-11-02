@@ -1,7 +1,7 @@
 import { generate2dArray, loop2dArrayPart, loop2dArray, log2dArray } from 'lib';
 import fs from 'node:fs';
 
-const input = fs.readFileSync('./2015/6/input.txt', 'utf8').trim().split('\n');
+const input = fs.readFileSync('./2015/06/input.txt', 'utf8').trim().split('\n');
 
 const lights = generate2dArray(1000, 1000, false);
 

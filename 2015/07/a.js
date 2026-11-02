@@ -1,7 +1,7 @@
 import * as lib from "lib";
 import fs from "node:fs";
 
-const input = fs.readFileSync("./2015/7/input.txt", "utf8").trim().split("\n");
+const input = fs.readFileSync("./2015/07/input.txt", "utf8").trim().split("\n");
 
 /** @type Record<string, number> */
 const values = {};

@@ -1,24 +1,21 @@
 {
-    "name": "advent-template",
+    "name": "aoc",
     "version": "1.0.0",
     "description": "",
-    "main": "index.js",
     "scripts": {
-        "start": "node index.js",
-        "dev": "nodemon index.js",
-        "generate": "node scripts/setup.js",
-        "nodemon": "nodemon"
+        "aoc": "node packages/cli/index.js"
     },
     "keywords": [],
     "author": "",
     "type": "module",
     "devDependencies": {
-        "lib": "workspace:^",
-        "nodemon": "^2.0.20"
+        "lib": "workspace:^"
     },
     "dependencies": {
         "clipboardy": "^4.0.0",
-        "dotenv": "^16.3.1",
         "z3-solver": "^4.12.4"
+    },
+    "engines": {
+        "node": ">=22.15"
     }
 }

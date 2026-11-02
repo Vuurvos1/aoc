@@ -1,0 +1,9 @@
+{
+    "name": "cli",
+    "version": "0.0.1",
+    "description": "Fetch inputs and run Advent of Code solutions",
+    "type": "module",
+    "bin": {
+        "aoc": "index.js"
+    }
+}

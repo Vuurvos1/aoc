@@ -2,7 +2,7 @@ import fs from "node:fs";
 import * as lib from "lib";
 import clipboard from "clipboardy";
 
-const input = fs.readFileSync("./2023/1/input.txt", "utf8").trim().split("\n");
+const input = fs.readFileSync("./2023/01/input.txt", "utf8").trim().split("\n");
 
 let output = input.reduce((acc, curr) => {
     const numbers = curr.match(/\d/g);

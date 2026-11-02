@@ -1,6 +1,7 @@
 node_modules/
 input.json
 input.txt
+/*/input/
 output.json
 output.txt
 output.gv
