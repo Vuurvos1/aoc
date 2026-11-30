@@ -25,6 +25,7 @@ Puzzle inputs are tied to your account, so the CLI downloads them with your sess
 pnpm aoc new <year> <day>      # create a day from a template and fetch its input
 pnpm aoc fetch <year> [day]    # download inputs (all unlocked days if no day is given)
 pnpm aoc run <year> [day]      # run solutions (all days if no day is given)
+pnpm aoc bench <year> [day]    # benchmark Rust days (2024 onwards)
 ```
 
 `new` creates `a.js` and `b.js` in JavaScript years. A year that doesn't exist yet becomes a Rust crate like 2024/2025, and is added to the Cargo workspace. Each Rust day is a `src/dNN.rs` implementing `Solution`; `new` also registers it in the generated block at the bottom of `src/lib.rs`, which the runner and benchmarks read, so nothing needs editing by hand. 2024 and 2025 predate this, so days there are added by hand.
@@ -41,7 +42,7 @@ pnpm aoc run 2023                  # every day, with a summary of the slowest an
 | Option | Applies to | Description |
 | --- | --- | --- |
 | `--force` | `fetch` | Download again even if the input already exists |
-| `--part <1\|2>` | `run` | Only run one part (not for 2024/2025, whose runner always runs both) |
+| `--part <1\|2>` | `run`, `bench` | Only run one part (`run` can't do this from 2024 onwards, whose runner always runs both) |
 | `--timeout <seconds>` | `run` | Stop a part after this long (defaults to 60s when running all days) |
 | `--copy` | `run` | Let JS solutions copy their answer to the clipboard (off by default) |
 | `--watch` | `run` | Re-run the day whenever its source or `packages/lib` changes |
@@ -50,9 +51,12 @@ JavaScript timings include roughly 70ms of Node startup. The 2024 and 2025 runne
 
 ## Benchmarks
 
-The 2024 and 2025 crates have [criterion](https://github.com/bheisler/criterion.rs) benchmarks:
+Rust years from 2024 onwards have [criterion](https://github.com/bheisler/criterion.rs) benchmarks in `benches/aoc_bench.rs`, which `aoc bench` runs after fetching any missing inputs:
 
 ```bash
-cargo bench -p aoc2024             # all days
-cargo bench -p aoc2024 -- d06      # one day
+pnpm aoc bench 2024                # every day in the bench file
+pnpm aoc bench 2024 6              # one day
+pnpm aoc bench 2024 6 --part 2     # one part
 ```
+
+Criterion compares each run with the previous one, so running the same day before and after a change shows the speedup. Years created by `aoc new` benchmark every day automatically. In 2024 and 2025, days are listed in the bench file by hand; 2025 only lists days 1–3, and `aoc bench` says when a day is missing.

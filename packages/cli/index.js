@@ -19,10 +19,11 @@ Commands:
   fetch <year> [day]   Download inputs to <year>/input/dNN.txt (all days if no day given)
   run <year> [day]     Run solutions, fetching missing inputs first (all days if no day given)
   new <year> <day>     Create a day from a template (a new year becomes a Rust crate) and fetch its input
+  bench <year> [day]   Benchmark Rust days (2024 onwards) with criterion
 
 Options:
   --force              fetch: download again even if the input already exists
-  --part <1|2>         run: only run one part
+  --part <1|2>         run, bench: only run one part
   --timeout <seconds>  run: stop a part after this long (default: none, ${ALL_DAYS_TIMEOUT_S}s when running all days)
   --copy               run: let JS solutions copy their answer to the clipboard
   --watch              run: re-run the day whenever its source (or packages/lib) changes
@@ -112,6 +113,9 @@ async function main() {
         case "run":
             if (values.watch && day !== undefined) watchCommand(year, day);
             else await runCommand(year, day, options);
+            break;
+        case "bench":
+            await benchCommand(year, day, options);
             break;
         case "new":
             if (day === undefined) fail(`Missing day, e.g. aoc new ${year} 1`);
@@ -248,29 +252,73 @@ async function runCrateYear(year, day, options) {
     if (options.part !== undefined) fail(`--part isn't supported for ${year}, its runner always runs both parts`);
 
     const yearDir = path.join(ROOT, String(year));
-    const days = fs
-        .readdirSync(path.join(yearDir, "src"))
-        .map((file) => file.match(/^d(\d{2})\.rs$/)?.[1])
-        .filter((d) => d !== undefined)
-        .map(Number)
-        .filter((d) => d >= 1);
-
+    const days = crateDays(yearDir);
     if (day !== undefined && !days.includes(day)) fail(`No solution for ${year} day ${day}`);
 
-    for (const d of day === undefined ? days : [day]) {
-        try {
-            await ensureInput(year, d);
-        } catch (error) {
-            if (day !== undefined || !(error instanceof CliError)) throw error;
-            console.error(`Day ${d}: ${error.message}, skipping`);
-        }
-    }
+    await ensureInputs(year, day === undefined ? days : [day], day !== undefined);
 
     const args = ["run", "--release", "-q", "-p", crateName(yearDir), "--bin", "main"];
     if (day !== undefined) args.push("--", String(day));
 
     const { status } = spawnSync("cargo", args, { cwd: ROOT, stdio: "inherit" });
     if (status !== 0) process.exitCode = status ?? 1;
+}
+
+// --- bench ---
+
+/**
+ * Benchmark a Rust year's days with criterion, through its benches/aoc_bench.rs
+ * @param {number} year
+ * @param {number | undefined} day
+ * @param {Options} options
+ */
+async function benchCommand(year, day, options) {
+    const yearDir = path.join(ROOT, String(year));
+    if (!fs.existsSync(path.join(yearDir, "Cargo.toml"))) {
+        fail(`aoc bench only supports Rust years (2024 onwards), use aoc run for ${year}'s timings`);
+    }
+    if (day === undefined && options.part !== undefined) fail("--part needs a day for aoc bench");
+
+    const benchPath = path.join(yearDir, "benches", "aoc_bench.rs");
+    const benchDisplay = path.relative(ROOT, benchPath);
+    if (!fs.existsSync(benchPath)) fail(`${year} has no ${benchDisplay}`);
+
+    const solved = crateDays(yearDir);
+    const benched = benchDays(benchPath, solved);
+
+    if (day !== undefined) {
+        if (!solved.includes(day)) fail(`No solution for ${year} day ${day}`);
+        if (!benched.includes(day)) fail(`Day ${day} isn't in ${benchDisplay}, add it there to benchmark it`);
+    } else {
+        const missing = solved.filter((d) => !benched.includes(d));
+        if (missing.length > 0) {
+            console.info(`Not in ${benchDisplay}, so not benchmarked: day ${missing.join(", ")}\n`);
+        }
+    }
+
+    // The bench reads every day's input up front, even when filtering to one day
+    await ensureInputs(year, benched, day !== undefined);
+
+    const args = ["bench", "-q", "-p", crateName(yearDir), "--bench", "aoc_bench"];
+    if (day !== undefined) {
+        args.push("--", options.part === undefined ? `d${pad(day)}/` : `d${pad(day)}/Part ${options.part}`);
+    }
+
+    const { status } = spawnSync("cargo", args, { cwd: ROOT, stdio: "inherit" });
+    if (status !== 0) process.exitCode = status ?? 1;
+}
+
+/**
+ * Days a bench file benchmarks: every solved day when it uses for_each_day!,
+ * otherwise each uncommented `run_bench(c, N, ...)` line
+ * @param {string} benchPath
+ * @param {number[]} solved
+ */
+function benchDays(benchPath, solved) {
+    const source = fs.readFileSync(benchPath, "utf8");
+    if (source.includes("for_each_day!")) return solved;
+
+    return [...source.matchAll(/^\s*run_bench\(\s*c\s*,\s*(\d+)\s*,/gm)].map((match) => Number(match[1]));
 }
 
 /**
@@ -638,6 +686,23 @@ async function ensureInput(year, day) {
 }
 
 /**
+ * Make sure inputs exist for several days. Unless strict, days that can't be fetched are skipped with a warning.
+ * @param {number} year
+ * @param {number[]} days
+ * @param {boolean} strict
+ */
+async function ensureInputs(year, days, strict) {
+    for (const day of days) {
+        try {
+            await ensureInput(year, day);
+        } catch (error) {
+            if (strict || !(error instanceof CliError)) throw error;
+            console.error(`Day ${day}: ${error.message}, skipping`);
+        }
+    }
+}
+
+/**
  * Find the file paths a solution reads, skipping commented out lines
  * @param {string} file
  * @returns {{ kind: string, path: string }[]}
@@ -714,6 +779,20 @@ function isDayCrateYear(year) {
     return fs
         .readdirSync(path.join(ROOT, String(year)))
         .some((entry) => /^d\d{2}$/.test(entry) && fs.existsSync(path.join(ROOT, String(year), entry, "Cargo.toml")));
+}
+
+/**
+ * Days with a src/dNN.rs in a Rust year crate
+ * @param {string} yearDir
+ */
+function crateDays(yearDir) {
+    return fs
+        .readdirSync(path.join(yearDir, "src"))
+        .map((file) => file.match(/^d(\d{2})\.rs$/)?.[1])
+        .filter((d) => d !== undefined)
+        .map(Number)
+        .filter((d) => d >= 1)
+        .sort((a, b) => a - b);
 }
 
 /** @param {string} crateDir */
