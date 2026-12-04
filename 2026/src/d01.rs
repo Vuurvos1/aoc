@@ -1,13 +1,12 @@
+use std::fmt::Display;
+
 use crate::Solution;
 use std::{collections::HashMap};
 
 pub struct Day01;
 
 impl Solution for Day01 {
-    type Part1 = u64;
-    type Part2 = u64;
-
-    fn solve_p1(&self, input: &str) -> Self::Part1 {
+    fn solve_p1(&self, input: &str) -> impl Display {
         let mut counts  = HashMap::with_capacity(2000);
         for line in input.lines() {
             let i = line.parse::<u64>().unwrap();
@@ -20,7 +19,7 @@ impl Solution for Day01 {
         sorted[0].0 * sorted[1].0 * sorted[2].0
     }
 
-    fn solve_p2(&self, input: &str) -> Self::Part2 {
+    fn solve_p2(&self, input: &str) -> impl Display {
         let mut counts  = HashMap::with_capacity(2000);
         for line in input.lines() {
             let i = line.parse::<u64>().unwrap();

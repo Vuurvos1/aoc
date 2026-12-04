@@ -4,11 +4,8 @@ use std::time::{Duration, Instant};
 pub mod utils;
 
 pub trait Solution {
-    type Part1: Display;
-    type Part2: Display;
-
-    fn solve_p1(&self, input: &str) -> Self::Part1;
-    fn solve_p2(&self, input: &str) -> Self::Part2;
+    fn solve_p1(&self, input: &str) -> impl Display;
+    fn solve_p2(&self, input: &str) -> impl Display;
 }
 
 pub struct DayResult {

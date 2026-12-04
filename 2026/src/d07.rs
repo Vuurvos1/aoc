@@ -1,16 +1,15 @@
+use std::fmt::Display;
+
 use crate::Solution;
 
 pub struct Day07;
 
 impl Solution for Day07 {
-    type Part1 = u64;
-    type Part2 = u64;
-
-    fn solve_p1(&self, _input: &str) -> Self::Part1 {
+    fn solve_p1(&self, _input: &str) -> impl Display {
         0
     }
 
-    fn solve_p2(&self, _input: &str) -> Self::Part2 {
+    fn solve_p2(&self, _input: &str) -> impl Display {
         0
     }
 }

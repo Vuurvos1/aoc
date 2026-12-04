@@ -1,12 +1,11 @@
+use std::fmt::Display;
+
 use crate::Solution;
 
 pub struct Day02;
 
 impl Solution for Day02 {
-    type Part1 = usize;
-    type Part2 = usize;
-
-    fn solve_p1(&self, input: &str) -> Self::Part1 {
+    fn solve_p1(&self, input: &str) -> impl Display {
         let waypoints = b"roygbv";
 
         let mut index: usize = 0;
@@ -27,7 +26,7 @@ impl Solution for Day02 {
         index
     }
 
-    fn solve_p2(&self, input: &str) -> Self::Part2 {
+    fn solve_p2(&self, input: &str) -> impl Display {
         let mut counts = [0; 6];
 
         for instruction in input.bytes() {

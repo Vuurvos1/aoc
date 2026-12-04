@@ -1,16 +1,12 @@
+use std::fmt::Display;
+
 use crate::Solution;
 
 pub struct Day03;
 
 impl Solution for Day03 {
-    type Part1 = u64;
-    type Part2 = u64;
-
-    fn solve_p1(&self, input: &str) -> Self::Part1 {
-        let grid = input
-            .lines()
-            .map(|line| line.chars().collect::<Vec<char>>())
-            .collect::<Vec<Vec<char>>>();
+    fn solve_p1(&self, input: &str) -> impl Display {
+        let grid: Vec<&[u8]> = input.lines().map(|line| line.as_bytes()).collect();
 
         let mut count = 0;
 
@@ -19,10 +15,10 @@ impl Solution for Day03 {
         for row in 0..h - 1 {
             for col in 0..w - 1 {
                 for square_size in 1..(h - row).min(w - col) {
-                    if grid[row][col] == '#'
-                        && grid[row + square_size][col] == '#'
-                        && grid[row][col + square_size] == '#'
-                        && grid[row + square_size][col + square_size] == '#'
+                    if grid[row][col] == b'#'
+                        && grid[row + square_size][col] == b'#'
+                        && grid[row][col + square_size] == b'#'
+                        && grid[row + square_size][col + square_size] == b'#'
                     {
                         count += 1;
                     }
@@ -33,11 +29,8 @@ impl Solution for Day03 {
         count
     }
 
-    fn solve_p2(&self, input: &str) -> Self::Part2 {
-        let grid = input
-            .lines()
-            .map(|line| line.chars().collect::<Vec<char>>())
-            .collect::<Vec<Vec<char>>>();
+    fn solve_p2(&self, input: &str) -> impl Display {
+        let grid: Vec<&[u8]> = input.lines().map(|line| line.as_bytes()).collect();
 
         let mut count = 0;
 
@@ -47,18 +40,11 @@ impl Solution for Day03 {
             for col in 0..w - 1 {
                 for square_size in 1..(h - row).min(w - col) {
                     let s = square_size;
-                    let edges: [Vec<char>; 4] = [
-                        grid[row][col..col + s].to_vec(),
-                        (0..s).map(|i| grid[row + i][col + s]).collect(),
-                        (0..s).map(|i| grid[row + s][col + s - i]).collect(),
-                        (0..s).map(|i| grid[row + s - i][col]).collect(),
-                    ];
-
-                    for i in 0..edges[0].len() {
-                        if edges[0][i] == '#'
-                            && edges[0][i] == edges[1][i]
-                            && edges[0][i] == edges[2][i]
-                            && edges[0][i] == edges[3][i]
+                    for i in 0..s {
+                        if grid[row][col + i] == b'#'
+                            && grid[row + i][col + s] == b'#'
+                            && grid[row + s][col + s - i] == b'#'
+                            && grid[row + s - i][col] == b'#'
                         {
                             count += 1;
                         }
