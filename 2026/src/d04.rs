@@ -1,74 +1,42 @@
 use crate::Solution;
+use std::fmt::Display;
 
 pub struct Day04;
 
 impl Solution for Day04 {
-    type Part1 = u64;
-    type Part2 = u64;
+    fn solve_p1(&self, input: &str) -> impl Display {
+        input
+            .lines()
+            .map(|line| process_barcode(line.bytes()))
+            .sum::<u32>()
+    }
 
-    fn solve_p1(&self, input: &str) -> Self::Part1 {
-        let barcodes: Vec<String> = input.lines().map(|line| line.to_string()).collect();
+    fn solve_p2(&self, input: &str) -> impl Display {
+        process_barcode(input.bytes().filter(|&b| b != b'\n'))
+    }
+}
 
-        let mut instructions = 0;
+fn process_barcode(barcode: impl Iterator<Item = u8> + Clone) -> u32 {
+    let len = barcode.clone().count();
+    'sizes: for size in 1..=len {
+        let mut block: Vec<u8> = barcode.clone().take(size).collect();
 
-        for barcode in barcodes {
-            // roygbv
-            let mut counts  = [0u32; 6];
+        // for how many times the block fits in barcode
+        for (idx, c) in barcode.clone().enumerate().skip(size) {
+            let k = idx % size;
 
-            for char in barcode.chars() {
-                match char {
-                    'r' => counts[0] += 1,
-                    'o' => counts[1] += 1,
-                    'y' => counts[2] += 1,
-                    'g' => counts[3] += 1,
-                    'b' => counts[4] += 1,
-                    'v' => counts[5] += 1,
-                    _ => {}
-                }
-            }
-
-            let total: u32 = counts.iter().sum();
-            if total < 2 {
-                instructions += 1;
+            if c == b'?' {
                 continue;
             }
-
-            // for every question mark try every character and look for the one with the least amount of instructions (least characters that can be repeated to create the barcode)
-            // you can never go below the amount of different characters in the barcode, and we only need to check the characters that are already in the barcode
-            // the solution can loop past the barcode lenght and can get cut off and still be valid
-
-            // let mut min_instructions = u32::MAX;
-            
-            let colors = ['r', 'o', 'y', 'g', 'b', 'v'];
-            let present_colors: Vec<char> = colors.iter().filter(|&&c| counts[colors.iter().position(|&x| x == c).unwrap()] > 0).cloned().collect();
-
-            println!("Barcode: {}, Present colors: {:?}", barcode, present_colors);
-
-            let period = (1..=barcode.len()).find(|&p| {
-                let mut block = vec![b'?'; p];
-                b.iter().enumerate().all(|(i, &c)| {
-                if c == b'?' {
-                    return true;
-                }
-                let slot = &mut block[i % p];
-                if *slot == b'?' {
-                    *slot = c;
-                }
-                *slot == c
-                })
-            });
-            
-
-            if let Some(period) = period {
-                instructions += period as u32;
+            if block[k] == b'?' {
+                block[k] = c; // claim the free slot
+            } else if block[k] != c {
+                continue 'sizes;
             }
-        });
+        }
 
-
-        instructions
+        return size as u32;
     }
 
-    fn solve_p2(&self, _input: &str) -> Self::Part2 {
-        0
-    }
+    0
 }
