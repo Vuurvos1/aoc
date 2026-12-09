@@ -13,29 +13,10 @@ impl Solution for Day09 {
             .collect();
         state.propagate(work);
 
-        let grid = state.to_grid();
-
-        let mut sum = 0;
-        for (i, row) in grid.iter().enumerate() {
-            for (j, c) in row.iter().enumerate() {
-                let cost = match c {
-                    '|' => 2,
-                    '-' => 3,
-                    'F' => 5,
-                    '7' => 7,
-                    'L' => 11,
-                    'J' => 13,
-                    _ => 0,
-                };
-                sum += cost * (1 + i + j * 1000);
-            }
-        }
-
-        sum
+        score(&state)
     }
 
     fn solve_p2(&self, input: &str) -> impl Display {
-        // let grid: Vec<Vec<char>> = input.lines().map(|l| l.chars().collect()).collect();
         let mut state = State::parse(input);
 
         let work: Vec<usize> = (0..state.possible.len())
@@ -44,80 +25,39 @@ impl Solution for Day09 {
         if !state.propagate(work) {
             return 0;
         }
-        let state = solve_state(state, 0).unwrap();
 
-        let grid = state.to_grid();
+        let undecided: Vec<usize> = (0..state.possible.len())
+            .filter(|&i| state.possible[i].count_ones() > 2)
+            .collect();
+        let state = solve_state(state, 0, &undecided).unwrap();
 
-        let mut sum = 0;
-        for (i, row) in grid.iter().enumerate() {
-            for (j, c) in row.iter().enumerate() {
-                let cost = match c {
-                    '|' => 2,
-                    '-' => 3,
-                    'F' => 5,
-                    '7' => 7,
-                    'L' => 11,
-                    'J' => 13,
-                    _ => 0,
-                };
-                sum += cost * (1 + i + j * 1000);
-            }
-        }
-
-        // println!("{}", state);
-
-        sum
-    }
-}
-
-// (row, col) steps
-const N: (isize, isize) = (-1, 0);
-const S: (isize, isize) = (1, 0);
-const W: (isize, isize) = (0, -1);
-const E: (isize, isize) = (0, 1);
-
-// the two x's around each tile, straight from your traces
-fn links(c: char) -> Option<[(isize, isize); 2]> {
-    match c {
-        '-' => Some([W, E]), // x-x
-        '|' => Some([N, S]), // x / | / x
-        '7' => Some([W, S]), // x7 / .x
-        'F' => Some([E, S]), // Fx / x.
-        'L' => Some([N, E]), // x. / Lx
-        'J' => Some([N, W]), // .x / xJ
-        _ => None,
-    }
-}
-
-fn opposite((dr, dc): (isize, isize)) -> (isize, isize) {
-    (-dr, -dc)
-}
-
-fn is_single_loop(grid: &[Vec<char>]) -> bool {
-    let total = grid.iter().flatten().filter(|&&t| t != '#').count();
-
-    let start = (0, 0);
-    let (mut r, mut c) = start;
-
-    let mut from = None;
-    let mut steps = 0;
-
-    loop {
-        let ends = links(grid[r][c]).unwrap();
-        let step = *ends.iter().find(|&&s| Some(s) != from).unwrap();
-        r = (r as isize + step.0) as usize;
-        c = (c as isize + step.1) as usize;
-        from = Some(opposite(step));
-        steps += 1;
-
-        if (r, c) == start {
-            return steps == total;
-        }
+        score(&state)
     }
 }
 
 fn opp(d: u8) -> u8 {
     d ^ if d < 4 { 3 } else { 12 } // N<->S, W<->E
+}
+
+fn cost(mask: u8) -> usize {
+    match mask {
+        m if m == BN | BS => 2,  // |
+        m if m == BW | BE => 3,  // -
+        m if m == BE | BS => 5,  // F
+        m if m == BW | BS => 7,  // 7
+        m if m == BN | BE => 11, // L
+        m if m == BN | BW => 13, // J
+        _ => 0,                  // '#', or still undecided
+    }
+}
+
+fn score(state: &State) -> usize {
+    state
+        .possible
+        .iter()
+        .enumerate()
+        .map(|(idx, &p)| cost(p) * (1 + idx / state.w + (idx % state.w) * 1000))
+        .sum()
 }
 
 #[derive(Clone)]
@@ -126,9 +66,9 @@ struct State {
     possible: Vec<u8>, // ends this cell could still use
     required: Vec<u8>, // ends it must use
     linked: Vec<u8>,   // ends whose edge is already counted in a fragment
-    other: Vec<u32>,   // at a fragment end: the cell at the opposite end
-    len: Vec<u32>,     // at a fragment end: number of cells in the fragment
-    total: usize,      // number of non-'#' cells
+    other: Vec<u16>,   // at a fragment end: the cell at the opposite end
+    len: Vec<u16>,     // at a fragment end: number of cells in the fragment
+    total: usize,      // number of non '#' cells
 }
 
 impl State {
@@ -166,14 +106,13 @@ impl State {
             possible,
             required,
             linked: vec![0; n],
-            other: (0..n as u32).collect(), // every cell starts as its own fragment
+            other: (0..n as u16).collect(), // every cell starts as its own fragment
             len: vec![1; n],
             total,
         }
     }
 
-    // join the fragments ending at a and b; false = this closes a loop that
-    // doesn't cover every cell
+    // join line endings at a and b, false closes a loop that doesn't cover every cell
     fn link(&mut self, a: usize, b: usize) -> bool {
         let (ea, eb) = (self.other[a] as usize, self.other[b] as usize);
 
@@ -184,8 +123,8 @@ impl State {
 
         // otherwise merge: the new ends are ea and eb
         let l = self.len[a] + self.len[b];
-        self.other[ea] = eb as u32;
-        self.other[eb] = ea as u32;
+        self.other[ea] = eb as u16;
+        self.other[eb] = ea as u16;
         self.len[ea] = l;
         self.len[eb] = l;
         true
@@ -216,21 +155,21 @@ impl State {
             let (old_p, old_r) = (self.possible[i], self.required[i]);
             let (mut p, mut r) = (old_p, old_r);
 
-            // 1. drop ends toward neighbours that can't face back
+            // drop ends toward neighbours that can't face back
             for (bit, step) in DIRS {
                 if p & bit != 0 && self.possible_of(i, step) & opp(bit) == 0 {
                     p &= !bit;
                 }
             }
-            // 2. exactly two ends left: both are required
+            // exactly two ends left: both are required
             if p.count_ones() == 2 {
                 r = p;
             }
-            // 3. two required: possible is exactly those
+            // two required: possible is exactly those
             if r.count_ones() == 2 {
                 p = r;
             }
-            // 5. contradiction
+            // contradiction
             if r & !p != 0 || r.count_ones() > 2 || p.count_ones() < 2 {
                 return false;
             }
@@ -238,10 +177,10 @@ impl State {
             self.possible[i] = p;
             self.required[i] = r;
 
-            // 4. what I require, my neighbour must require back; record each edge once
+            // what I require, my neighbour must require back; record each edge once
             for (bit, step) in DIRS {
                 if r & bit != 0 && self.linked[i] & bit == 0 {
-                    let n = self.neighbour(i, step).unwrap(); // exists: bit survived rule 1
+                    let n = self.neighbour(i, step).unwrap(); // exists: bit survived, maybe prune
 
                     self.linked[i] |= bit;
                     self.linked[n] |= opp(bit);
@@ -260,8 +199,7 @@ impl State {
                 }
             }
 
-            // my masks changed, so the neighbours may be able to prune now
-            if (p, r) != (old_p, old_r) {
+            if p != old_p {
                 for (_, step) in DIRS {
                     if let Some(n) = self.neighbour(i, step) {
                         work.push(n);
@@ -270,21 +208,6 @@ impl State {
             }
         }
         true
-    }
-
-    fn to_grid(&self) -> Vec<Vec<char>> {
-        self.possible
-            .chunks(self.w)
-            .map(|row| {
-                row.iter()
-                    .map(|&p| match p.count_ones() {
-                        2 => tile_of(p),
-                        0 => '#',
-                        _ => '.', // still undecided
-                    })
-                    .collect()
-            })
-            .collect()
     }
 
     // force an end at cell i, then re-check it and its neighbours; false = contradiction
@@ -300,15 +223,12 @@ impl State {
     }
 
     // undecided cell with the fewest options, ties broken by closeness to `near`
-    fn pick(&self, near: usize) -> Option<usize> {
-        (0..self.possible.len())
-            .filter(|&i| self.possible[i].count_ones() > 2)
-            .min_by_key(|&i| {
-                let options = (self.possible[i] & !self.required[i]).count_ones();
-                let dist =
-                    (i / self.w).abs_diff(near / self.w) + (i % self.w).abs_diff(near % self.w);
-                (options, dist)
-            })
+    fn pick(&self, near: usize, cells: &[usize]) -> Option<usize> {
+        cells.iter().copied().min_by_key(|&i| {
+            let options = (self.possible[i] & !self.required[i]).count_ones();
+            let dist = (i / self.w).abs_diff(near / self.w) + (i % self.w).abs_diff(near % self.w);
+            (options, dist)
+        })
     }
 }
 
@@ -337,12 +257,12 @@ impl Display for State {
     }
 }
 
-const BN: u8 = 1;
-const BS: u8 = 2;
-const BW: u8 = 4;
-const BE: u8 = 8;
+const BN: u8 = 0b0001;
+const BS: u8 = 0b0010;
+const BW: u8 = 0b0100;
+const BE: u8 = 0b1000;
 
-const DIRS: [(u8, (isize, isize)); 4] = [(BN, N), (BS, S), (BW, W), (BE, E)];
+const DIRS: [(u8, (isize, isize)); 4] = [(BN, (-1, 0)), (BS, (1, 0)), (BW, (0, -1)), (BE, (0, 1))];
 
 fn mask_of(c: char) -> u8 {
     match c {
@@ -360,17 +280,23 @@ fn tile_of(mask: u8) -> char {
     "-|7FLJ".chars().find(|&c| mask_of(c) == mask).unwrap()
 }
 
-fn solve_state(mut state: State, near: usize) -> Option<State> {
-    // `state` has already been propagated
-    let Some(i) = state.pick(near) else {
-        return is_single_loop(&state.to_grid()).then_some(state); // all decided
+fn solve_state(mut state: State, near: usize, undecided: &[usize]) -> Option<State> {
+    let undecided: Vec<usize> = undecided
+        .iter()
+        .copied()
+        .filter(|&i| state.possible[i].count_ones() > 2)
+        .collect();
+
+    // already been propagated
+    let Some(i) = state.pick(near, &undecided) else {
+        return Some(state);
     };
 
     for (bit, _) in DIRS {
         if state.possible[i] & !state.required[i] & bit != 0 {
             let mut next = state.clone();
             if next.assume(i, bit) {
-                if let Some(done) = solve_state(next, i) {
+                if let Some(done) = solve_state(next, i, &undecided) {
                     return Some(done);
                 }
             }
