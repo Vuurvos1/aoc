@@ -1,5 +1,4 @@
 use crate::Solution;
-use regex::Regex;
 use std::{collections::HashMap, fmt::Display};
 use z3::{ast::Real, SatResult, Solver};
 
@@ -27,38 +26,7 @@ enum Instruction<'a> {
 
 impl Solution for Day07 {
     fn solve_p1(&self, input: &str) -> impl Display {
-        let point = Regex::new(r"^(\w+) is at (-?\d+),(-?\d+)$").unwrap();
-        let distance = Regex::new(r"^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$").unwrap();
-        let between = Regex::new(r"^(\w+) is between (\w+) and (\w+)$").unwrap();
-
-        let mut instructions: Vec<Instruction> = input
-            .lines()
-            .map(|line| {
-                let line = line.trim();
-                if let Some(c) = point.captures(line) {
-                    Instruction::Point {
-                        name: c.get(1).unwrap().as_str(),
-                        x: c[2].parse().unwrap(),
-                        y: c[3].parse().unwrap(),
-                    }
-                } else if let Some(c) = distance.captures(line) {
-                    Instruction::Distance {
-                        name: c.get(1).unwrap().as_str(),
-                        dx: c[2].parse().unwrap(),
-                        dy: c[3].parse().unwrap(),
-                        from: c.get(4).unwrap().as_str(),
-                    }
-                } else if let Some(c) = between.captures(line) {
-                    Instruction::Between {
-                        name: c.get(1).unwrap().as_str(),
-                        a: c.get(2).unwrap().as_str(),
-                        b: c.get(3).unwrap().as_str(),
-                    }
-                } else {
-                    panic!("unparseable line: {line}");
-                }
-            })
-            .collect();
+        let mut instructions = parse(input);
 
         let mut points: HashMap<&str, (i32, i32)> = HashMap::new();
 
@@ -98,38 +66,7 @@ impl Solution for Day07 {
     }
 
     fn solve_p2(&self, input: &str) -> impl Display {
-        let point = Regex::new(r"^(\w+) is at (-?\d+),(-?\d+)$").unwrap();
-        let distance = Regex::new(r"^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$").unwrap();
-        let between = Regex::new(r"^(\w+) is between (\w+) and (\w+)$").unwrap();
-
-        let instructions: Vec<Instruction> = input
-            .lines()
-            .map(|line| {
-                let line = line.trim();
-                if let Some(c) = point.captures(line) {
-                    Instruction::Point {
-                        name: c.get(1).unwrap().as_str(),
-                        x: c[2].parse().unwrap(),
-                        y: c[3].parse().unwrap(),
-                    }
-                } else if let Some(c) = distance.captures(line) {
-                    Instruction::Distance {
-                        name: c.get(1).unwrap().as_str(),
-                        dx: c[2].parse().unwrap(),
-                        dy: c[3].parse().unwrap(),
-                        from: c.get(4).unwrap().as_str(),
-                    }
-                } else if let Some(c) = between.captures(line) {
-                    Instruction::Between {
-                        name: c.get(1).unwrap().as_str(),
-                        a: c.get(2).unwrap().as_str(),
-                        b: c.get(3).unwrap().as_str(),
-                    }
-                } else {
-                    panic!("unparseable line: {line}");
-                }
-            })
-            .collect();
+        let instructions = parse(input);
 
         let solver = Solver::new();
 
@@ -175,6 +112,39 @@ impl Solution for Day07 {
         };
         format!("{},{}", coord("x"), coord("y"))
     }
+}
+
+fn parse(input: &str) -> Vec<Instruction<'_>> {
+    input
+        .lines()
+        .map(|line| {
+            let l: Vec<&str> = line.split_whitespace().collect();
+            match l[2] {
+                "at" => {
+                    let (x, y) = l[3].split_once(',').unwrap();
+                    Instruction::Point {
+                        name: l[0],
+                        x: x.parse().unwrap(),
+                        y: y.parse().unwrap(),
+                    }
+                }
+                "between" => Instruction::Between {
+                    name: l[0],
+                    a: l[3],
+                    b: l[5],
+                },
+                _ => {
+                    let (dx, dy) = l[2].split_once(',').unwrap();
+                    Instruction::Distance {
+                        name: l[0],
+                        dx: dx.parse().unwrap(),
+                        dy: dy.parse().unwrap(),
+                        from: l[4],
+                    }
+                }
+            }
+        })
+        .collect()
 }
 
 fn num(n: i64) -> Real {

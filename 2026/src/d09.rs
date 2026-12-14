@@ -224,10 +224,11 @@ impl State {
 
     // undecided cell with the fewest options, ties broken by closeness to `near`
     fn pick(&self, near: usize, cells: &[usize]) -> Option<usize> {
+        let w = self.w;
+        let (nr, nc) = (near / w, near % w);
         cells.iter().copied().min_by_key(|&i| {
             let options = (self.possible[i] & !self.required[i]).count_ones();
-            let dist = (i / self.w).abs_diff(near / self.w) + (i % self.w).abs_diff(near % self.w);
-            (options, dist)
+            (options, (i / w).abs_diff(nr) + (i % w).abs_diff(nc))
         })
     }
 }
@@ -292,16 +293,30 @@ fn solve_state(mut state: State, near: usize, undecided: &[usize]) -> Option<Sta
         return Some(state);
     };
 
-    for (bit, _) in DIRS {
-        if state.possible[i] & !state.required[i] & bit != 0 {
-            let mut next = state.clone();
-            if next.assume(i, bit) {
-                if let Some(done) = solve_state(next, i, &undecided) {
-                    return Some(done);
-                }
-            }
-            state.possible[i] &= !bit; // that end is ruled out for the later siblings
+    let bits: Vec<u8> = DIRS
+        .iter()
+        .map(|d| d.0)
+        .filter(|&b| state.possible[i] & !state.required[i] & b != 0)
+        .collect();
+
+    for (k, &bit) in bits.iter().enumerate() {
+        if k + 1 == bits.len() {
+            // last candidate: nobody needs `state` afterwards, so reuse it instead of cloning
+            return if state.assume(i, bit) {
+                solve_state(state, i, &undecided)
+            } else {
+                None
+            };
         }
+
+        let mut next = state.clone();
+        if next.assume(i, bit) {
+            if let Some(done) = solve_state(next, i, &undecided) {
+                return Some(done);
+            }
+        }
+        state.possible[i] &= !bit; // that end is ruled out for the later siblings
     }
+
     None
 }

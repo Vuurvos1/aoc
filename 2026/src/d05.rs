@@ -1,7 +1,4 @@
-use std::{
-    collections::{HashSet, VecDeque},
-    fmt::Display,
-};
+use std::fmt::Display;
 
 use crate::Solution;
 
@@ -28,32 +25,28 @@ impl Solution for Day05 {
 
         let instructions = parse(input);
 
-        let mut outcomes: HashSet<u32> = HashSet::new();
+        let mut outcomes = [false; 10000];
 
         // all n, n^2 and n^3 instruction combinations
-        let mut combinations: Vec<Vec<Instruction>> = Vec::new();
-
         for &x in &instructions {
-            combinations.push(vec![x]);
+            let a = apply(x, 0);
+            outcomes[a as usize] = true;
             for &y in &instructions {
-                combinations.push(vec![x, y]);
+                let b = apply(y, a);
+                outcomes[b as usize] = true;
                 for &z in &instructions {
-                    combinations.push(vec![x, y, z]);
+                    let c = apply(z, b);
+                    outcomes[c as usize] = true;
                 }
             }
         }
 
-        for combination in combinations {
-            let mut sum = 0;
-            for instruction in combination {
-                if let Some(x) = apply(instruction, sum) {
-                    sum = x
-                }
-            }
-            outcomes.insert(sum);
-        }
-
-        outcomes.iter().sum::<u32>()
+        outcomes
+            .iter()
+            .enumerate()
+            .filter(|(_, &hit)| hit)
+            .map(|(i, _)| i)
+            .sum::<usize>()
     }
 
     fn solve_p2(&self, input: &str) -> impl Display {
@@ -62,15 +55,14 @@ impl Solution for Day05 {
         let mut seen = [false; 10000];
         seen[0] = true;
 
-        let mut queue = VecDeque::from([0u32]);
+        let mut queue = Vec::from([0u32]);
 
-        while let Some(v) = queue.pop_front() {
+        while let Some(v) = queue.pop() {
             for &ins in &instructions {
-                if let Some(next) = apply(ins, v) {
-                    if next < 10000 && !seen[next as usize] {
-                        seen[next as usize] = true;
-                        queue.push_back(next);
-                    }
+                let next = apply(ins, v);
+                if next < 10000 && !seen[next as usize] {
+                    seen[next as usize] = true;
+                    queue.push(next);
                 }
             }
         }
@@ -103,17 +95,17 @@ fn parse(input: &str) -> Vec<Instruction> {
         .collect()
 }
 
-fn apply(ins: Instruction, v: u32) -> Option<u32> {
+fn apply(ins: Instruction, v: u32) -> u32 {
     match ins {
-        Instruction::Add(a) => Some(v * 10 + a),
-        Instruction::Mult(a) => Some(v * a),
-        Instruction::Div(a) => v.checked_div(a), // None when a == 0
+        Instruction::Add(a) => v * 10 + a,
+        Instruction::Mult(a) => v * a,
+        Instruction::Div(a) => v.checked_div(a).unwrap_or(a), // None when a == 0
         Instruction::Replace(a, b) => v
             .to_string()
             .replace(&a.to_string(), &b.to_string())
             .parse()
-            .ok(),
-        Instruction::Oct => format!("{:o}", v).parse().ok(),
-        Instruction::Bksp => Some(v / 10),
+            .unwrap_or(v),
+        Instruction::Oct => format!("{:o}", v).parse().unwrap_or(v),
+        Instruction::Bksp => v / 10,
     }
 }

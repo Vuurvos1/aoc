@@ -1,3 +1,4 @@
+use rayon::prelude::*;
 use std::{
     cmp::Reverse,
     collections::{BinaryHeap, HashSet, VecDeque},
@@ -45,30 +46,23 @@ impl Solution for Day10 {
             .map(|grid| grid.lines().map(|l| l.chars().collect()).collect())
             .collect();
 
-        let mut sum = 1;
-        for grid in grids {
-            let mut count = 0;
+        grids
+            .par_iter()
+            .map(|grid| {
+                let starts: Vec<(usize, usize)> = grid
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(y, row)| {
+                        row.iter()
+                            .enumerate()
+                            .filter(move |&(_, &c)| c == '@')
+                            .map(move |(x, _)| (x, y))
+                    })
+                    .collect();
 
-            let starts = grid
-                .iter()
-                .enumerate()
-                .flat_map(|(y, row)| {
-                    row.iter()
-                        .enumerate()
-                        .filter(move |&(_, &c)| c == '@')
-                        .map(move |(x, _)| (x, y))
-                })
-                .collect();
-
-            if let Some(len) = shortest_sync(&grid, starts) {
-                dbg!(len);
-                count += len
-            }
-
-            sum *= count;
-        }
-
-        sum
+                shortest_sync(grid, starts).unwrap_or(0)
+            })
+            .product::<usize>()
     }
 }
 

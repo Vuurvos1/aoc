@@ -7,24 +7,23 @@ impl Solution for Day04 {
     fn solve_p1(&self, input: &str) -> impl Display {
         input
             .lines()
-            .map(|line| process_barcode(line.bytes()))
+            .map(|line| process_barcode(line.as_bytes()))
             .sum::<u32>()
     }
 
     fn solve_p2(&self, input: &str) -> impl Display {
-        process_barcode(input.bytes().filter(|&b| b != b'\n'))
+        let barcode: Vec<u8> = input.bytes().filter(|&b| b != b'\n').collect();
+        process_barcode(&barcode)
     }
 }
 
-fn process_barcode(barcode: impl Iterator<Item = u8> + Clone) -> u32 {
-    let len = barcode.clone().count();
-    'sizes: for size in 1..=len {
-        let mut block: Vec<u8> = barcode.clone().take(size).collect();
+fn process_barcode(barcode: &[u8]) -> u32 {
+    let mut block = Vec::with_capacity(barcode.len());
+    'sizes: for size in 1..=barcode.len() {
+        block.clear();
+        block.extend_from_slice(&barcode[..size]);
 
-        // for how many times the block fits in barcode
-        for (idx, c) in barcode.clone().enumerate().skip(size) {
-            let k = idx % size;
-
+        for (&c, k) in barcode[size..].iter().zip((0..size).cycle()) {
             if c == b'?' {
                 continue;
             }
